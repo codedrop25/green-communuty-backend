@@ -10,6 +10,7 @@ from app.modules.comments.comment_schemas import (
     CommentCreate,
     CommentResponse,
     CommentUpdate,
+    MentionUserResponse,
 )
 from app.modules.comments.comment_service import CommentService
 
@@ -81,6 +82,32 @@ def list_replies(
 
     # 답글 목록 반환
     return [CommentResponse.model_validate(reply) for reply in replies]
+
+
+# 멘션 사용자 검색
+# 현재 게시글에 댓글 또는 답글을 작성한 사용자만 추천
+@router.get(
+    "/posts/{post_id}/mentions",
+    response_model=list[MentionUserResponse],
+    summary="멘션 사용자 검색",
+)
+def search_mentions(
+    # 멘션 사용자를 검색할 게시글 번호
+    post_id: int,
+    # DB 연결
+    db: DbSession,
+    # 검색할 닉네임
+    # @만 입력한 경우 빈 문자열로 전달
+    user_nickname: str = "",
+) -> list[MentionUserResponse]:
+    # 현재 게시글 참여자 중 멘션 추천 사용자 조회
+    users = CommentService(db).search_mention_users(
+        post_id,
+        user_nickname,
+    )
+
+    # 사용자 정보를 멘션 추천 응답 형식으로 변환
+    return [MentionUserResponse.model_validate(user) for user in users]
 
 
 # 댓글 또는 답글 작성

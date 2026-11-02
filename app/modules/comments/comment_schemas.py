@@ -5,7 +5,12 @@ from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field
 
-__all__ = ["CommentCreate", "CommentResponse", "CommentUpdate"]
+__all__ = [
+    "CommentCreate",
+    "CommentResponse",
+    "CommentUpdate",
+    "MentionUserResponse",
+]
 
 
 # 댓글 내용 길이 제한
@@ -63,3 +68,16 @@ class CommentResponse(BaseModel):
 
     # 댓글 수정 시간
     updated_at: datetime
+
+
+class MentionUserResponse(BaseModel):
+    """댓글 멘션 사용자 응답."""
+
+    # DB에서 조회한 User 객체를 응답에 사용
+    model_config = ConfigDict(from_attributes=True)
+
+    # 멘션된 사용자 번호
+    user_id: int
+
+    # 멘션된 사용자 닉네임
+    user_nickname: str

@@ -55,6 +55,27 @@ class CommentService:
         # 해당 댓글의 답글 목록 조회
         return self._repository.list_by_parent(comment_id)
 
+    # 멘션 사용자 검색
+    # 현재 게시글에 댓글 또는 답글을 작성한 사용자만 추천
+    def search_mention_users(
+        self,
+        post_id: int,
+        user_nickname: str,
+    ) -> list[User]:
+        # 게시글 존재 확인
+        self._ensure_post_exists(post_id)
+
+        # 입력한 닉네임 앞뒤 공백 제거
+        user_nickname = user_nickname.strip()
+
+        # Repository에서 멘션 추천 사용자 조회
+        # @만 입력한 경우 현재 게시글 참여자 최대 5명 추천
+        # @김처럼 입력한 경우 해당 게시글 참여자 중 닉네임 검색
+        return self._repository.search_mention_users(
+            post_id,
+            user_nickname,
+        )
+
     # 댓글 및 답글 작성
     def create(
         self,
@@ -209,20 +230,14 @@ class CommentService:
                 if not user_nickname:
                     continue
 
-                # 비슷한 닉네임의 사용자 목록 조회
-                users = self._repository.search_mention_users(
+                # 현재 게시글 참여자 중
+                # 닉네임이 정확히 일치하는 사용자 조회
+                mention_user = self._repository.get_user_by_nickname(
                     post_id,
                     user_nickname,
                 )
 
-                # 입력한 닉네임과 같은 사용자가 있는지 확인
-                mention_user = None
-
-                for user in users:
-                    if user.user_nickname == user_nickname:
-                        mention_user = user
-                        break
-
-                # 사용자가 없으면 멘션 불가
+                # 해당 게시글에 참여하지 않았거나
+                # 닉네임이 일치하는 사용자가 없으면 멘션 불가
                 if mention_user is None:
                     raise NotFoundError(f"멘션한 사용자 @{user_nickname}을 찾을 수 없습니다.")
