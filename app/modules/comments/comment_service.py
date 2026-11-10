@@ -45,14 +45,19 @@ class CommentService:
         self,
         comment_id: int,
     ) -> list[Comment]:
-        # 댓글 존재 확인
-        comment = self._repository.get_by_id(comment_id)
+        # 삭제된 댓글까지 포함해서 부모 댓글 조회
+        comment = self._repository.get_any_by_id(comment_id)
 
-        # 댓글이 없으면 오류
+        # 댓글이 존재하지 않으면 오류
         if comment is None:
             raise NotFoundError("댓글을 찾을 수 없습니다.")
 
-        # 해당 댓글의 답글 목록 조회
+        # 일반 댓글이 아닌 답글에는 하위 답글 조회 불가
+        if comment.parent_comment_id is not None:
+            raise NotFoundError("일반 댓글이 아닙니다.")
+
+        # 삭제된 부모 댓글도 기존 답글 조회 허용
+        # 삭제된 답글은 Repository에서 제외
         return self._repository.list_by_parent(comment_id)
 
     # 멘션 사용자 검색

@@ -1,3 +1,4 @@
+
 """Comment DTO."""
 
 from datetime import datetime
@@ -55,6 +56,10 @@ class CommentResponse(BaseModel):
 
     # 댓글 내용
     comment_content: str
+
+    # 댓글 삭제 여부 (Soft Delete)
+    # False: 정상 댓글 / True: 삭제된 댓글
+    is_deleted: bool = False
 
     # 부모 댓글 번호
     # 일반 댓글은 NULL, 답글이면 부모 댓글 번호

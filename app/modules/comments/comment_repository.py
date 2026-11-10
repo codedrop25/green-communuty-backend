@@ -2,8 +2,8 @@
 
 from datetime import datetime
 
-from sqlalchemy import Select, case, func, select
-from sqlalchemy.orm import Session
+from sqlalchemy import Select, case, func, or_, select
+from sqlalchemy.orm import Session, aliased
 
 from app.common.pagination import PageParams
 from app.modules.comments.comment_model import Comment
@@ -32,7 +32,7 @@ class CommentRepository:
             comment.comment_id,
         )
 
-    # 댓글 번호로 댓글 1개 조회
+        # 댓글 번호로 댓글 1개 조회
     def get_by_id(
         self,
         comment_id: int,
@@ -40,6 +40,19 @@ class CommentRepository:
         stmt = self._active().where(Comment.comment_id == comment_id)
 
         # 댓글이 있으면 반환, 없으면 None
+        return self._db.scalars(stmt).one_or_none()
+
+    # 삭제 여부와 관계없이 댓글 번호로 조회
+    # 삭제된 부모 댓글의 기존 답글 조회에 사용
+    def get_any_by_id(
+        self,
+        comment_id: int,
+    ) -> Comment | None:
+        stmt = select(Comment).where(
+            Comment.comment_id == comment_id,
+        )
+
+        # 삭제된 댓글도 포함하여 반환
         return self._db.scalars(stmt).one_or_none()
 
     # 게시글 댓글 목록 조회
@@ -50,32 +63,48 @@ class CommentRepository:
     ) -> tuple[list[Comment], int, dict[int, int]]:
         """게시글의 댓글을 페이지네이션해 조회한다."""
 
-        # 해당 게시글의 전체 댓글 개수 조회
-        total = (
-            # 댓글 개수 조회
-            self._db.scalar(
-                # 댓글 개수 세기
-                select(func.count())
-                # Comment 테이블에서 조회
-                .select_from(Comment)
-                # 해당 게시글의 댓글만 조회
-                .where(
-                    Comment.post_id == post_id,
-                    # 삭제 상태가 아닌 댓글만 조회
-                    Comment.deleted_at.is_(None),
-                    Comment.parent_comment_id.is_(None),
-                )
+        # 일반 댓글과 답글을 구분하기 위한 comment 별칭
+        reply = aliased(Comment)
+
+        # 삭제되지 않은 답글 존재 여부 확인
+        has_active_replies = (
+            select(reply.comment_id)
+            .where(
+                #현재 일반 댓글에 달린 답글인지 확인
+                reply.parent_comment_id == Comment.comment_id,
+                # 삭제 상태가 아닌 답글만 조회
+                reply.deleted_at.is_(None),
             )
-            # 댓글이 없으면 0
+            .exists()
+        )
+
+        # 일반 댓글 노출 조건
+        # 삭제되지 않은 일반 댓글
+        # 삭제되었지만 답글이 존재하는 일반 댓글
+        visible_comments_condition = or_(
+            Comment.deleted_at.is_(None),
+            has_active_replies,
+        )
+
+                # 해당 게시글의 일반 댓글 노출 조건
+        filters = [
+            Comment.post_id == post_id,
+            Comment.parent_comment_id.is_(None),
+            visible_comments_condition,
+        ]
+
+        # 화면에 표시할 전체 일반 댓글 개수 조회
+        total = (
+            self._db.scalar(
+                select(func.count())
+                .select_from(Comment)
+                .where(*filters)
+            )
             or 0
         )
 
-        # 해당 게시글의 댓글 목록 조회
-        stmt = self._active().where(
-            # 해당 게시글의 일반 댓글만 조회
-            Comment.post_id == post_id,
-            Comment.parent_comment_id.is_(None),
-        )
+        # 해당 게시글의 일반 댓글 목록 조회
+        stmt = select(Comment).where(*filters)
 
         # 댓글 목록 가져오기
         comments = list(self._db.scalars(stmt).all())

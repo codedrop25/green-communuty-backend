@@ -1,3 +1,4 @@
+
 """Comment 엔드포인트."""
 
 from typing import Annotated
@@ -51,12 +52,20 @@ def list_comments(
             0,
         )
 
+        # 댓글 삭제 여부 확인
+        item.is_deleted = comment.deleted_at is not None
+
+        # 삭제된 부모 댓글은 원래 내용을 노출하지 않음
+        # 답글이 남아 있는 경우에만 Repository에서 조회됨
+        if item.is_deleted:
+            item.comment_content = "삭제된 댓글입니다."
+
         items.append(item)
 
     # 댓글 목록 반환
     return PageResponse.create(
         items=items,
-        # 전체 댓글 개수
+        # 화면에 표시되는 전체 부모 댓글 개수
         total=total,
         # 현재 페이지 정보
         params=params,
@@ -80,8 +89,20 @@ def list_replies(
         comment_id,
     )
 
-    # 답글 목록 반환
-    return [CommentResponse.model_validate(reply) for reply in replies]
+    # 답글 응답 목록
+    items: list[CommentResponse] = []
+
+    for reply in replies:
+        # 답글 응답 형식으로 변환
+        item = CommentResponse.model_validate(reply)
+
+        # 삭제되지 않은 답글만 Repository에서 조회하지만
+        # 응답 형식의 일관성을 위해 삭제 여부 설정
+        item.is_deleted = reply.deleted_at is not None
+
+        items.append(item)
+
+    return items
 
 
 # 멘션 사용자 검색
@@ -179,7 +200,7 @@ def delete_comment(
     # DB 연결
     db: DbSession,
 ) -> None:
-    # 댓글 삭제 상태로 변경
+    # 실제 DB 데이터는 삭제하지 않고 deleted_at 기록
     CommentService(db).delete(
         comment_id,
         current_user,
