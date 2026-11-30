@@ -34,10 +34,10 @@ class AdminUserDetailResponse(BaseModel):
     user_email: EmailStr
     user_nickname: str
     user_role: UserRole
-    user_is_active: bool
+    user_status: int
 
 
 class AdminUserStatusRequest(BaseModel):
     """회원 상태 수정용 요청."""
 
-    user_is_active: bool
+    user_status: int

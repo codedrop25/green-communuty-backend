@@ -34,13 +34,13 @@ class AdminService:
     def update_user_status(
         self,
         user_id: int,
-        user_is_active: bool,
+        user_status: int,
     ) -> User:
-        """관리자용 회원 상태(active/inactive) 변경.
+        """관리자용 회원 상태(0 / 1 / 2 / 3 / 4 / 8 / 9) 변경.
         회원 탈퇴용, 소프트 딜리트 역할을 대신한다."""
 
         user = self._get_user_id(user_id)
-        user.user_is_active = user_is_active
+        user.user_status = user_status
 
         try:
             self._db.commit()

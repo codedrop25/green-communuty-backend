@@ -2,7 +2,7 @@
 
 from fastapi import APIRouter, Depends, Query
 
-from app.common.dependencies import DbSession, get_admin_user
+from app.common.dependencies import CurrentUser, DbSession, get_admin_user
 from app.modules.admin.admin_schemas import (
     AdminUserDetailResponse,
     AdminUserListResponse,
@@ -51,18 +51,18 @@ def list_users(
 
 
 @router.get("/users/{user_id}", response_model=AdminUserDetailResponse)
-def get_user(user_id: int, db: DbSession) -> AdminUserDetailResponse:
+def get_user(current_user: CurrentUser, db: DbSession) -> AdminUserDetailResponse:
     """관리자용 회원 상세 조회."""
 
     service = AdminService(db)
-    user = service.get_user(user_id)
+    user = service.get_user(current_user.user_id)
 
     return AdminUserDetailResponse.model_validate(user)
 
 
 @router.patch("/users/{user_id}/update", response_model=AdminUserDetailResponse)
 def update_user_status(
-    user_id: int,
+    current_user: CurrentUser,
     data: AdminUserStatusRequest,
     db: DbSession,
 ) -> AdminUserDetailResponse:
@@ -70,7 +70,7 @@ def update_user_status(
     회원 탈퇴용, 소프트 딜리트 역할을 대신한다."""
 
     service = AdminService(db)
-    user = service.update_user_status(user_id, data.user_is_active)
+    user = service.update_user_status(current_user.user_id, data.user_status)
 
     return AdminUserDetailResponse.model_validate(user)
 
@@ -78,7 +78,7 @@ def update_user_status(
 # --------------------------------------------------------------- 제재 관리
 @router.get("/sanctions/{user_id}")
 def get_sanctions(
-    user_id: int,
+    current_user: CurrentUser,
     db: DbSession,
 ) -> None:
     """관리자용 회원 제재이력 조회."""
@@ -87,7 +87,7 @@ def get_sanctions(
 
 @router.post("/sanctions/{user_id}")
 def add_sanction(
-    user_id: int,
+    current_user: CurrentUser,
     db: DbSession,
 ) -> None:
     """관리자용 회원 제재 등록."""

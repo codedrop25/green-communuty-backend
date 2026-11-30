@@ -79,7 +79,7 @@ class AuthService:
 
         if (
             user is None
-            or not user.user_is_active
+            or user.user_status >= 8
             or user.user_password_hash is None
             or not password_ok
         ):
@@ -154,7 +154,7 @@ class AuthService:
             raise UnauthorizedError("세션이 만료되었습니다. 다시 로그인해주세요.")
 
         user = self._users.get_by_id(payload.user_id)
-        if user is None or not user.user_is_active:
+        if user is None or user.user_status >= 8:
             self._token_store.revoke_all(payload.user_id)
             raise UnauthorizedError("세션이 만료되었습니다. 다시 로그인해주세요.")
 
