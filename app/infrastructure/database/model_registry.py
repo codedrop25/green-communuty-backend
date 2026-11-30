@@ -15,6 +15,7 @@ Alembic 은 `Base.metadata` 와 실제 DB 스키마를 비교해 마이그레이
 """
 
 from app.infrastructure.database.base import Base
+from app.modules.admin.admin_logs_model import AdminLog
 from app.modules.comments.comment_model import Comment
 from app.modules.menus.menu_model import Menu
 from app.modules.posts.post_image_model import PostImage
@@ -26,6 +27,7 @@ from app.modules.users.user_sanctions_model import UserSanction
 from app.modules.users.user_withdrawals_model import UserWithdrawal
 
 __all__ = [
+    "AdminLog",
     "Base",
     "Comment",
     "Menu",
