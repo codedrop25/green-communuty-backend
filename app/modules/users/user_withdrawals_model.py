@@ -3,7 +3,7 @@
 from datetime import datetime
 from enum import StrEnum
 
-from sqlalchemy import DateTime, Enum, ForeignKey, Integer, String
+from sqlalchemy import DateTime, Enum, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.infrastructure.database.base import Base
@@ -18,7 +18,7 @@ class WithdrawalType(StrEnum):
 
 class UserWithdrawal(Base, TimestampMixin):
     """회원 탈퇴 기록 테이블.
-    1. 회원 탈퇴시 -> user.user_is_active 상태값 변경 후 탈퇴 테이블로 이동.
+    1. 회원 탈퇴시 -> user.user_status 상태값 변경 후 탈퇴 테이블로 이동.
     2. users 테이블의 이메일, 닉네임, 비밀번호 값은 null 로 변경.
     3. 일반 탈퇴 회원 데이터는 5년간 보관 후 폐기."""
 
@@ -28,9 +28,7 @@ class UserWithdrawal(Base, TimestampMixin):
         Integer, primary_key=True, autoincrement=True, comment="탈퇴 회원 식별자(PK)"
     )
 
-    user_id: Mapped[int] = mapped_column(
-        Integer, ForeignKey("users.user_id"), nullable=False, comment="회원 식별자(FK)"
-    )
+    user_id: Mapped[int] = mapped_column(Integer, nullable=False, comment="회원 식별자(FK)")
 
     user_withdrawal_email: Mapped[str] = mapped_column(
         String(255), nullable=False, comment="탈퇴 회원 이메일"

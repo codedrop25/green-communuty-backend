@@ -60,3 +60,15 @@ class UserSanction(Base, TimestampMixin):
         DateTime,
         nullable=True,
     )
+
+    # 관리자가 제재를 해제한 시각. 해제 이력이 없으면 None이다.
+    revoked_at: Mapped[datetime | None] = mapped_column(
+        DateTime,
+        nullable=True,
+    )
+
+    # 제재를 해제한 관리자의 회원 ID.
+    revoked_by_id: Mapped[int | None] = mapped_column(
+        Integer,
+        nullable=True,
+    )
