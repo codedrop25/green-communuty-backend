@@ -10,7 +10,7 @@
 from typing import cast
 
 from redis import Redis
-from sqlalchemy import Select, func, select, update
+from sqlalchemy import Select, func, or_, select, update
 from sqlalchemy.orm import Session
 
 from app.common.pagination import PageParams
@@ -87,6 +87,8 @@ class PostRepository:
         self,
         params: PageParams,
         filter_words: set[str],
+        # 게시글 검색 keyword 추가
+        keyword: str | None = None,
     ) -> tuple[list[tuple[Post, User]], int]:
         """목록 조회 — 작성자만 함께 로드한다.
         목록에 댓글 본문은 필요 없으므로 로드하지 않는다.
@@ -100,6 +102,14 @@ class PostRepository:
         for word in filter_words:
             filters.append(Post.post_title.not_like(f"%{word}%"))
             filters.append(Post.post_content.not_like(f"%{word}%"))
+        # 검색어가 있으면 제목 또는 내용에서 검색
+        if keyword:
+            filters.append(
+                or_(
+                    Post.post_title.contains(keyword, autoescape=True),
+                    Post.post_content.contains(keyword, autoescape=True),
+                )
+            )
 
         total = (
             self._db.scalar(  # scalar : 단일 값 하나만 가져온다.
