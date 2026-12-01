@@ -33,6 +33,7 @@ class CommentRepository:
         )
 
         # 댓글 번호로 댓글 1개 조회
+
     def get_by_id(
         self,
         comment_id: int,
@@ -70,7 +71,7 @@ class CommentRepository:
         has_active_replies = (
             select(reply.comment_id)
             .where(
-                #현재 일반 댓글에 달린 답글인지 확인
+                # 현재 일반 댓글에 달린 답글인지 확인
                 reply.parent_comment_id == Comment.comment_id,
                 # 삭제 상태가 아닌 답글만 조회
                 reply.deleted_at.is_(None),
@@ -86,7 +87,7 @@ class CommentRepository:
             has_active_replies,
         )
 
-                # 해당 게시글의 일반 댓글 노출 조건
+        # 해당 게시글의 일반 댓글 노출 조건
         filters = [
             Comment.post_id == post_id,
             Comment.parent_comment_id.is_(None),
@@ -94,14 +95,7 @@ class CommentRepository:
         ]
 
         # 화면에 표시할 전체 일반 댓글 개수 조회
-        total = (
-            self._db.scalar(
-                select(func.count())
-                .select_from(Comment)
-                .where(*filters)
-            )
-            or 0
-        )
+        total = self._db.scalar(select(func.count()).select_from(Comment).where(*filters)) or 0
 
         # 해당 게시글의 일반 댓글 목록 조회
         stmt = select(Comment).where(*filters)
@@ -237,7 +231,7 @@ class CommentRepository:
             # 위에서 추출한 댓글 작성자만 검색
             User.user_id.in_(participant_ids),
             # 활성 상태인 사용자만 조회
-            User.user_is_active.is_(True),
+            User.user_status.is_(1),
         )
 
         # 닉네임을 입력한 경우 (@김, @김나눔 등)
@@ -297,7 +291,7 @@ class CommentRepository:
                 # 닉네임 정확히 일치
                 User.user_nickname == user_nickname,
                 # 활성 사용자만 허용
-                User.user_is_active.is_(True),
+                User.user_status.is_(1),
             )
             .limit(1)
         )

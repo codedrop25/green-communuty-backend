@@ -51,7 +51,7 @@ class UserResponse(BaseModel):
     user_email: EmailStr
     user_nickname: str
     user_role: UserRole
-    user_is_active: bool
+    user_status: int
     user_created_at: datetime = Field(validation_alias="created_at")
 
 

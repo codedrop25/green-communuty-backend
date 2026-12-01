@@ -44,7 +44,7 @@ class Post(Base, TimestampMixin, SoftDeleteMixin):
     # server_default : DB 기본값, 새 컬럼 추가시 기존 데이터의 값도 채워지도록 적용함.
     # false() 대신 "0" 을 쓰는 이유: MySQL 은 BOOLEAN 기본값을 '0' 으로 보고하는데,
     # false() 는 "false" 로 렌더링되어 Alembic 비교(alembic check, DB_SYNCHRONIZE)가
-    # 바뀐 것이 없는데도 매번 차이로 인식한다. users.user_is_active 와 같은 방식이다.
+    # 바뀐 것이 없는데도 매번 차이로 인식한다. users.user_status 와 같은 방식이다.
     post_is_notice: Mapped[bool] = mapped_column(nullable=False, default=False, server_default="0")
 
     # * representation, 객체를 개발자가 확인하기 좋은 문자열 형태로 표현하는 특수 메서드

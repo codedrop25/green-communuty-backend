@@ -1,23 +1,27 @@
 """User ORM 모델."""
 
+from datetime import datetime
 from enum import StrEnum
 
+from sqlalchemy import CheckConstraint, DateTime, SmallInteger, String, Text
 from sqlalchemy import Enum as SAEnum
-from sqlalchemy import String
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.infrastructure.database.base import Base
-from app.infrastructure.database.mixins import TimestampMixin
+from app.infrastructure.database.mixins import (
+    SoftDeleteMixin,
+    TimestampMixin,
+)
 
 
 class UserRole(StrEnum):
-    """역할 기반 인가의 단위 (PLAN.md 3-7)."""
+    """역할 기반 인가의 단위."""
 
     USER = "USER"
     ADMIN = "ADMIN"
 
 
-class User(Base, TimestampMixin):
+class User(Base, TimestampMixin, SoftDeleteMixin):
     """서비스 사용자.
 
     User 는 물리/논리 삭제 대신 `is_active=False` 로 비활성화한다.
@@ -25,6 +29,10 @@ class User(Base, TimestampMixin):
     """
 
     __tablename__ = "users"
+    __table_args__ = (
+        CheckConstraint("user_status IN (0, 1, 2, 3, 8, 9)", name="ck_users_status"),
+        {"comment": "회원 계정"},
+    )
 
     user_id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
 
@@ -58,11 +66,24 @@ class User(Base, TimestampMixin):
         server_default=UserRole.USER.value,
     )
 
-    user_is_active: Mapped[bool] = mapped_column(
+    user_status: Mapped[int] = mapped_column(
+        SmallInteger,
         nullable=False,
-        default=True,
+        default=1,
         server_default="1",
-        comment="False 면 로그인 및 인증이 거부된다",
+        comment="사용자 상태: 0=휴면, 1=활성, 2=제재중, 3=탈퇴유예, 8=영구강퇴, 9=탈퇴",
+    )
+
+    withdrawal_scheduled_at: Mapped[datetime | None] = mapped_column(
+        DateTime,
+        nullable=True,
+        comment="회원 탈퇴 확정 예정일(UTC)",
+    )
+
+    withdrawal_reason: Mapped[str | None] = mapped_column(
+        Text,
+        nullable=True,
+        comment="회원 탈퇴 사유",
     )
 
     def __repr__(self) -> str:

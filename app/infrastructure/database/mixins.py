@@ -8,7 +8,7 @@ MySQL 의 DATETIME 은 타임존 정보를 보관하지 못하므로, 어느 인
 
 from datetime import datetime
 
-from sqlalchemy import DateTime, func, text
+from sqlalchemy import DateTime, FetchedValue, text
 from sqlalchemy.orm import Mapped, mapped_column
 
 # `func.now()` 가 아니라 텍스트를 쓰는 이유:
@@ -43,9 +43,8 @@ class TimestampMixin:
     updated_at: Mapped[datetime] = mapped_column(
         DateTime,
         nullable=False,
-        server_default=_NOW,
-        # onupdate 는 ORM 이 UPDATE 문을 만들 때 적용된다 (DDL 이 아니므로 오탐과 무관).
-        onupdate=func.now(),
+        server_default=text("CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP"),
+        server_onupdate=FetchedValue(),
         comment="수정 시각 (UTC)",
     )
 

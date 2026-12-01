@@ -1,16 +1,18 @@
 """User DB 접근.
 
-Repository 규칙 (PLAN.md 3-4):
+Repository 규칙:
     - 쿼리와 `flush()` 까지만 담당한다.
     - `commit()` / `rollback()` 은 호출하지 않는다. 트랜잭션 경계는 Service 의 책임이다.
 """
 
-from sqlalchemy import func, select
+from collections.abc import Sequence
+
+from sqlalchemy import exists, func, select
 from sqlalchemy.orm import Session
 
 from app.common.pagination import PageParams
 from app.modules.users.user_model import User
-from app.modules.users.user_withdrawals_model import UserWithdrawal
+from app.modules.users.user_withdrawals_model import UserWithdrawal, WithdrawalType
 
 
 class UserRepository:
@@ -61,5 +63,26 @@ class UserRepository:
         statement = select(UserWithdrawal).where(UserWithdrawal.user_id == user_id)
         return self._db.scalar(statement)
 
-    def update_user_status(self) -> User | None:
-        """관리자용 회원 상태(active/inactive) 변경."""
+    def get_withdrawals_by_email(self, user_email: str) -> Sequence[UserWithdrawal]:
+        """동일 이메일의 전체 탈퇴 이력 조회."""
+        statement = select(UserWithdrawal).where(UserWithdrawal.user_withdrawal_email == user_email)
+        return self._db.scalars(statement).all()
+
+    def exists_banned_email(self, user_email: str) -> bool:
+        """제재 탈퇴된 이메일인지 확인."""
+        statement = select(
+            exists().where(
+                UserWithdrawal.user_withdrawal_email == user_email,
+                UserWithdrawal.user_withdrawal_type == WithdrawalType.BANNED,
+            )
+        )
+        return bool(self._db.scalar(statement))
+
+    def get_by_id_for_update(self, user_id: int) -> User | None:
+        """회원 조회 및 행 잠금.
+        SELECT *
+        FROM users
+        WHERE user_id = 1
+        FOR UPDATE;"""
+        statement = select(User).where(User.user_id == user_id).with_for_update()
+        return self._db.scalars(statement).one_or_none()
