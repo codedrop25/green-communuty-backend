@@ -45,6 +45,9 @@ class UserService:
         if self._repository.exists_by_email(payload.user_email):
             raise ConflictError("이미 사용 중인 이메일입니다.")
 
+        if payload.user_password is None:
+            raise ConflictError("비밀번호를 입력해주세요.")
+
         user = User(
             user_email=payload.user_email,
             user_password_hash=hash_password(payload.user_password),
