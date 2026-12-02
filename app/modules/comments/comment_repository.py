@@ -32,8 +32,7 @@ class CommentRepository:
             comment.comment_id,
         )
 
-        # 댓글 번호로 댓글 1개 조회
-
+    # 댓글 번호로 댓글 1개 조회
     def get_by_id(
         self,
         comment_id: int,
@@ -291,7 +290,7 @@ class CommentRepository:
                 # 닉네임 정확히 일치
                 User.user_nickname == user_nickname,
                 # 활성 사용자만 허용
-                User.user_status.is_(1),
+                User.user_status == 1,
             )
             .limit(1)
         )
