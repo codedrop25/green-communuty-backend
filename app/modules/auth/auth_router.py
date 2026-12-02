@@ -14,8 +14,15 @@ from app.common.dependencies import CurrentUser, DbSession
 from app.core.config import settings
 from app.core.exceptions import UnauthorizedError
 from app.infrastructure.cache.redis import get_redis
-from app.modules.auth.auth_schemas import LoginRequest, MessageResponse, TokenResponse
+from app.modules.auth.auth_schemas import (
+    EmailSendRequest,
+    EmailVerifyRequest,
+    LoginRequest,
+    MessageResponse,
+    TokenResponse,
+)
 from app.modules.auth.auth_service import AuthService, IssuedTokens
+from app.modules.auth.email_verification_service import EmailVerificationService
 from app.modules.users.user_schemas import UserCreate, UserResponse
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -150,3 +157,38 @@ def logout_all(
     revoked = AuthService(db, redis).logout_all(current_user.user_id)
     _clear_refresh_cookie(response)
     return MessageResponse(message=f"{revoked}개의 세션이 종료되었습니다.")
+
+
+# 이메일 인증번호 발급 및 검증
+@router.post(
+    "/email/send",
+    response_model=MessageResponse,
+    summary="이메일 인증번호 발급 및 재발송",
+)
+def send_email_code(
+    payload: EmailSendRequest,
+    db: DbSession,
+    redis: RedisClient,
+) -> MessageResponse:
+    EmailVerificationService(db, redis).send_code(payload.email)
+
+    return MessageResponse(message="인증번호가 발급되었습니다.")
+
+
+# 이메일 인증번호 검증
+@router.post(
+    "/email/verify",
+    response_model=MessageResponse,
+    summary="이메일 인증번호 검증",
+)
+def verify_email_code(
+    payload: EmailVerifyRequest,
+    db: DbSession,
+    redis: RedisClient,
+) -> MessageResponse:
+    EmailVerificationService(db, redis).verify_code(
+        payload.email,
+        payload.code,
+    )
+
+    return MessageResponse(message="이메일 인증이 완료되었습니다.")

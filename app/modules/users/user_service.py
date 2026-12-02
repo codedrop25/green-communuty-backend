@@ -45,6 +45,9 @@ class UserService:
         if self._repository.exists_banned_email(payload.user_email):
             raise ConflictError("재가입이 제한된 이메일입니다.")
 
+        if payload.user_password is None:
+            raise ConflictError("비밀번호를 입력해주세요.")
+
         user = User(
             user_email=payload.user_email,
             user_password_hash=hash_password(payload.user_password),

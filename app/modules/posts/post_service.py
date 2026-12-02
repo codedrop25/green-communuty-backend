@@ -101,6 +101,8 @@ class PostService:
         self,
         params: PageParams,
         current_user: CurrentUser,
+        # 게시글 검색 keyword 추가
+        keyword: str | None = None,
     ) -> tuple[list[tuple[Post, User]], list[tuple[Post, User]], int]:
         """공지와 게시글 목록을 각각 조회한다."""
 
@@ -112,6 +114,8 @@ class PostService:
         posts, total = self._post_repository.list_paginated(
             params,
             filter_words,
+            # 게시글 검색
+            keyword,
         )
 
         # 최신순으로 정렬

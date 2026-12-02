@@ -2,7 +2,7 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, UploadFile, status
+from fastapi import APIRouter, Depends, Query, UploadFile, status
 
 from app.common.dependencies import (
     CurrentUser,
@@ -48,6 +48,11 @@ def list_posts(
     current_user: CurrentUser,
     db: DbSession,
     redis: RedisClient,
+    # 게시글 검색
+    keyword: Annotated[
+        str | None,
+        Query(max_length=100, description="게시글 제목 및 내용 검색"),
+    ] = None,
 ) -> PostListResponse:
     """게시글 목록을 조회한다."""
 
@@ -58,6 +63,9 @@ def list_posts(
     ).list_posts(
         params,
         current_user,
+        # 검색어가 None이 아니면 앞뒤 공백 제거
+        # 공백 제거 후 빈 문자열이면 None으로 처리 (검색 조건 없이 전체 조회)
+        keyword=keyword.strip() or None if keyword is not None else None,
     )
 
     page = PageResponse.create(
