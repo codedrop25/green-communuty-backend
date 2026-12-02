@@ -231,7 +231,7 @@ class CommentRepository:
             # 위에서 추출한 댓글 작성자만 검색
             User.user_id.in_(participant_ids),
             # 활성 상태인 사용자만 조회
-            User.user_status.is_(1),
+            User.user_status == 1,
         )
 
         # 닉네임을 입력한 경우 (@김, @김나눔 등)
