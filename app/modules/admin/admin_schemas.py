@@ -13,7 +13,7 @@ class AdminUserResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     user_id: int
-    user_email: str
+    user_email: str | None
 
 
 # 회원 한 명의 응답 구조와, 회원 목록의 응답구조를 분리.
@@ -33,8 +33,8 @@ class AdminUserDetailResponse(BaseModel):
     # SQLAlchemy 의 User 객체를 Pydantic 응답 모델로 변환한다.
     model_config = ConfigDict(from_attributes=True)
     user_id: int
-    user_email: EmailStr
-    user_nickname: str
+    user_email: EmailStr | None
+    user_nickname: str | None
     user_role: UserRole
     user_status: int
 
@@ -42,7 +42,7 @@ class AdminUserDetailResponse(BaseModel):
 class AdminUserStatusRequest(BaseModel):
     """회원 상태 수정용 요청."""
 
-    user_status: int
+    user_status: Literal[0, 1, 2, 3, 8, 9]
 
 
 UserSanctionType = Literal["WARNING", "SUSPENDED", "BANNED"]

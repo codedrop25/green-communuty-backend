@@ -3,6 +3,7 @@
 from fastapi import APIRouter, Depends, Query
 
 from app.common.dependencies import CurrentUser, DbSession, get_admin_user
+from app.core.exceptions import ForbiddenError
 from app.modules.admin.admin_schemas import (
     AdminLogResponse,
     AdminNoticeCreateRequest,
@@ -62,17 +63,18 @@ def list_users(
 
 
 @router.get("/users/{user_id}", response_model=AdminUserDetailResponse)
-def get_user(current_user: CurrentUser, db: DbSession) -> AdminUserDetailResponse:
+def get_user(user_id: int, db: DbSession) -> AdminUserDetailResponse:
     """관리자용 회원 상세 조회."""
 
     service = AdminService(db)
-    user = service.get_user(current_user.user_id)
+    user = service.get_user(user_id)
 
     return AdminUserDetailResponse.model_validate(user)
 
 
 @router.patch("/users/{user_id}/update", response_model=AdminUserDetailResponse)
 def update_user_status(
+    user_id: int,
     current_user: CurrentUser,
     data: AdminUserStatusRequest,
     db: DbSession,
@@ -80,8 +82,10 @@ def update_user_status(
     """관리자용 회원 상태(0,1,2,3,8,9) 변경.
     회원 탈퇴용, 소프트 딜리트 역할을 대신한다."""
 
+    if user_id == current_user.user_id:
+        raise ForbiddenError("본인의 이용 상태는 변경할 수 없습니다.")
     service = AdminService(db)
-    user = service.update_user_status(current_user.user_id, data.user_status)
+    user = service.update_user_status(user_id, data.user_status)
 
     return AdminUserDetailResponse.model_validate(user)
 
