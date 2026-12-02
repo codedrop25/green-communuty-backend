@@ -40,11 +40,6 @@ def upgrade() -> None:
             nullable=False,
             comment="수정 시각 (UTC)",
         ),
-        sa.ForeignKeyConstraint(
-            ["admin_id"],
-            ["users.user_id"],
-            name=op.f("fk_admin_logs_admin_id_users"),
-        ),
         sa.PrimaryKeyConstraint("log_id", name=op.f("pk_admin_logs")),
     )
 

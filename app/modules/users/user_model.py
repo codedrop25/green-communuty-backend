@@ -71,7 +71,7 @@ class User(Base, TimestampMixin, SoftDeleteMixin):
         nullable=False,
         default=1,
         server_default="1",
-        comment="사용자 상태: 0=휴면, 1=활성, 2=제재중, 3=탈퇴유예, 8=영구강퇴, 9=탈퇴",
+        comment="사용자 상태: 0=휴면, 1=활성, 2=제재중, 3=차단, 8=탈퇴유예, 9=탈퇴",
     )
 
     withdrawal_scheduled_at: Mapped[datetime | None] = mapped_column(
